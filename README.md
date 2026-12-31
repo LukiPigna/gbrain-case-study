@@ -9,14 +9,25 @@ Self-hosted search over Unit's documents, meeting transcripts, notes and code, s
 ## From a folder to an answer
 
 ```mermaid
-flowchart LR
-    subgraph ONE["One machine"]
-        direction LR
-        A["Sources<br>folders, the wiki,<br>voice notes transcribed<br>with Whisper"] --> B["Embeddings<br>bge-m3, 1024 dimensions,<br>on an RTX 2060"]
-        B --> C[("Postgres 17<br>pgvector with<br>an HNSW index")]
-        C --> D["MCP server<br>HTTP, behind a<br>bearer token"]
-    end
-    D <--> E["LLM clients<br>such as Claude Code"]
+---
+title: Indexing and asking
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#f3f4f0"
+    primaryBorderColor: "#b3301c"
+    primaryTextColor: "#1b1816"
+    lineColor: "#d4553f"
+    useGradient: false
+    dropShadow: "none"
+    textColor: "#d4553f"
+    nodeTextColor: "#1b1816"
+---
+flowchart TB
+    A["Folders, the wiki<br>and voice notes<br>(Whisper)"] --> B["Embeddings<br>bge-m3, on an<br>RTX 2060"]
+    E["LLM clients<br>like Claude Code"] <--> D["MCP server<br>HTTP, behind a<br>bearer token"]
+    B --> C[("Postgres 17<br>pgvector with an<br>HNSW index")]
+    D <--> C
 ```
 
 The server exposes four tools: `search`, `get_doc`, `list_projects` and `add_note`.
@@ -27,26 +38,32 @@ The server exposes four tools: `search`, `get_doc`, `list_projects` and `add_not
 
 ## It learns from each working session
 
-When a Claude Code session ends, a hook distills it into durable facts. Each fact is compared by meaning with what is already stored, so the base grows without repeating itself.
-
-```mermaid
-flowchart LR
-    A["A session<br>ends"] --> B["Distill<br>3 facts at most"]
-    B --> C{"Similarity with<br>stored facts"}
-    C -->|"0.93 or more"| D["Discard<br>as a repeat"]
-    C -->|"less"| E[("Store")]
-```
+When a Claude Code session ends, a hook distills it into three facts at most. Each one is compared by meaning with what is already stored: from a similarity of 0.93 up it is discarded as a repeat, and below that it is stored.
 
 ## What runs on top
 
 A persistent agent backend on the Claude Agent SDK, with resumable sessions. I use it from a Windows tray assistant and from a chat bot on the phone.
 
 ```mermaid
-flowchart LR
-    T["Windows tray<br>assistant"] --> A
+---
+title: The agent backend
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#f3f4f0"
+    primaryBorderColor: "#b3301c"
+    primaryTextColor: "#1b1816"
+    lineColor: "#d4553f"
+    useGradient: false
+    dropShadow: "none"
+    edgeLabelBackground: "#e6e6de"
+    textColor: "#d4553f"
+    nodeTextColor: "#1b1816"
+---
+flowchart TB
+    T["Windows tray<br>assistant"] --> A["Agent backend<br>Claude Agent<br>SDK"]
     P["Chat bot on<br>the phone"] --> A
-    A["Agent backend<br>Claude Agent SDK"] -->|"loopback"| G["gbrain"]
-    A --> S[("SQLite<br>sessions")]
+    A -->|"loopback"| G[("gbrain")]
 ```
 
 - **Permissions live in code.** Tools go through an explicit read-only allowlist that the prompt cannot change.
