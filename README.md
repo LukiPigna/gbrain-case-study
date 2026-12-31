@@ -1,10 +1,15 @@
 <img src="cover.svg" width="100%" alt="gbrain. A cloud of documents as points; a query in the middle connects to its nearest neighbours.">
 
-# gbrain: semantic search over company knowledge
+# GBrain at Unit: semantic search over company knowledge
 
-Self-hosted search over Unit's documents, meeting transcripts, notes and code, served to LLM clients as an MCP server. You ask in plain language, and the model receives only the fragments that matter.
+[GBrain](https://github.com/garrytan/gbrain) is Garry Tan's open-source memory for AI agents. At Unit we run a modified version of it to search our documents, meeting transcripts, notes and code from LLM clients over MCP. You ask in plain language, and the model receives only the fragments that matter.
 
-> gbrain runs on our own server and indexes internal material, so its code is private. This repository explains how it works.
+> Our copy runs on our own server and indexes internal material, so it is private. This repository explains what we changed and how we run it.
+
+## What we changed
+
+- **The tools.** Our server exposes four: `search`, `get_doc`, `list_projects` and `add_note`.
+- **What goes in.** It loads our folders, the wiki, meeting transcripts, code, and voice notes transcribed with Whisper. The collection that holds secrets is left out by design.
 
 ## From a folder to an answer
 
@@ -30,10 +35,7 @@ flowchart TB
     D <--> C
 ```
 
-The server exposes four tools: `search`, `get_doc`, `list_projects` and `add_note`.
-
 - **Indexing stays at home.** Embeddings are computed with Ollama on a consumer GPU, so documents are indexed without leaving the server.
-- **Secrets never get in.** The collection that holds them is excluded from ingestion by design.
 - **One database** keeps the text in chunks next to its vectors.
 
 ## It learns from each working session
@@ -42,7 +44,7 @@ When a Claude Code session ends, a hook distills it into three facts at most. Ea
 
 ## What runs on top
 
-A persistent agent backend on the Claude Agent SDK, with resumable sessions. I use it from a Windows tray assistant and from a chat bot on the phone.
+A persistent agent backend on the Claude Agent SDK, with resumable sessions. It started from [Boop](https://github.com/raroque/boop-agent), Chris Raroque's open-source agent, and we adapted it to our server. I use it from a Windows tray assistant and from a chat bot on the phone.
 
 ```mermaid
 ---
@@ -63,11 +65,11 @@ config:
 flowchart TB
     T["Windows tray<br>assistant"] --> A["Agent backend<br>Claude Agent<br>SDK"]
     P["Chat bot on<br>the phone"] --> A
-    A -->|"loopback"| G[("gbrain")]
+    A -->|"loopback"| G[("GBrain")]
 ```
 
 - **Permissions live in code.** Tools go through an explicit read-only allowlist that the prompt cannot change.
-- **One door.** The backend reaches gbrain over loopback, so only its authenticated endpoint is exposed.
+- **One door.** The backend reaches GBrain over loopback, so only its authenticated endpoint is exposed.
 
 **Stack:** Node.js, MCP SDK, PostgreSQL 17, pgvector, Ollama, bge-m3, Whisper, Docker Compose and systemd. The agent backend adds the Claude Agent SDK, Express, SQLite, Electron and Matrix.
 
